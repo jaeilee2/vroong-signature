@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VROONG Gmail Signature Generator</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: #f5f6f7;
+      color: #1f2328;
+      font-family: Arial, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    }
+
+    .page {
+      display: grid;
+      grid-template-columns: minmax(280px, 360px) minmax(360px, 1fr);
+      gap: 24px;
+      max-width: 1040px;
+      min-height: 100vh;
+      margin: 0 auto;
+      padding: 32px;
+      align-items: start;
+    }
+
+    .panel,
+    .preview-panel {
+      background: #fff;
+      border: 1px solid #dfe3e7;
+      border-radius: 8px;
+    }
+
+    .panel {
+      padding: 20px;
+    }
+
+    h1 {
+      margin: 0 0 18px;
+      font-size: 18px;
+      line-height: 1.4;
+      letter-spacing: 0;
+    }
+
+    label {
+      display: block;
+      margin: 14px 0 6px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #5a6068;
+    }
+
+    input {
+      width: 100%;
+      height: 38px;
+      padding: 8px 10px;
+      border: 1px solid #cfd6dd;
+      border-radius: 6px;
+      color: #1f2328;
+      font-size: 14px;
+      font-family: inherit;
+      outline: none;
+    }
+
+    input:focus {
+      border-color: #00b96b;
+      box-shadow: 0 0 0 3px rgba(0, 185, 107, 0.12);
+    }
+
+    input::placeholder {
+      color: #c4c9ce;
+    }
+
+    .actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 18px;
+      align-items: center;
+    }
+
+    button {
+      height: 38px;
+      padding: 0 14px;
+      border: 1px solid #00a862;
+      border-radius: 6px;
+      background: #00b96b;
+      color: #fff;
+      font-size: 14px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    button.secondary {
+      border-color: #cfd6dd;
+      background: #fff;
+      color: #4a535c;
+    }
+
+    .status {
+      min-height: 18px;
+      color: #00a862;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .preview-panel {
+      padding: 22px;
+      overflow: auto;
+    }
+
+    .preview-title {
+      margin: 0 0 14px;
+      color: #5a6068;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    #signaturePreview {
+      display: inline-block;
+      min-width: 520px;
+      padding: 18px 20px;
+      background: #fff;
+      border: 1px solid #e6e8eb;
+    }
+
+    @media (max-width: 820px) {
+      .page {
+        grid-template-columns: 1fr;
+        padding: 18px;
+      }
+
+      #signaturePreview {
+        min-width: 0;
+        max-width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <section class="panel">
+      <h1>VROONG Gmail 서명 생성기</h1>
+
+      <label for="nameKo">이름</label>
+      <input id="nameKo" autocomplete="name" placeholder="예) 김부릉" value="김부릉">
+
+      <label for="nameEn">영어이름 <span style="font-weight:400;color:#aaa;">(이름 성 순서)</span></label>
+      <input id="nameEn" autocomplete="name" placeholder="예) Vroong Kim" value="VROONG KIM">
+
+      <label for="team">팀</label>
+      <input id="team" placeholder="예) 피플실" value="피플실">
+
+      <label for="teamName">팀 영어이름 또는 직위 <span style="font-weight:400;color:#aaa;">(선택)</span></label>
+      <input id="teamName" placeholder="예) People Team 또는 과장" value="">
+
+      <label for="tel">전화번호 <span style="font-weight:400;color:#aaa;">(선택)</span></label>
+      <input id="tel" inputmode="tel" autocomplete="tel" placeholder="예) 02-1234-5678" value="">
+
+      <label for="fax">팩스번호 <span style="font-weight:400;color:#aaa;">(선택)</span></label>
+      <input id="fax" inputmode="tel" placeholder="예) 02-1234-5679" value="">
+
+      <label for="mobile">모바일번호 <span style="font-weight:400;color:#aaa;">(선택)</span></label>
+      <input id="mobile" inputmode="tel" autocomplete="tel" placeholder="예) 010-1234-5678" value="010-0000-0000">
+
+      <label for="email">이메일</label>
+      <input id="email" inputmode="email" autocomplete="email" placeholder="예) vroong@vroong.com" value="test@vroong.com">
+
+      <div class="actions">
+        <button id="copyButton" type="button">Gmail 서명 복사</button>
+        <button id="resetButton" class="secondary" type="button">초기화</button>
+      </div>
+      <div id="status" class="status" aria-live="polite"></div>
+    </section>
+
+    <section class="preview-panel">
+      <p class="preview-title">미리보기</p>
+      <div id="signaturePreview"></div>
+    </section>
+  </main>
+
+  <script>
+    const fields = {
+      nameKo: document.getElementById("nameKo"),
+      nameEn: document.getElementById("nameEn"),
+      team: document.getElementById("team"),
+      teamName: document.getElementById("teamName"),
+      tel: document.getElementById("tel"),
+      fax: document.getElementById("fax"),
+      mobile: document.getElementById("mobile"),
+      email: document.getElementById("email")
+    };
+
+    const defaults = {
+      nameKo: "김부릉",
+      nameEn: "VROONG KIM",
+      team: "피플실",
+      teamName: "",
+      tel: "",
+      fax: "",
+      mobile: "010-0000-0000",
+      email: "test@vroong.com"
+    };
+
+    const preview = document.getElementById("signaturePreview");
+    const status = document.getElementById("status");
+    const logoSvg = "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='150'%20height='33'%20viewBox='0%200%20150%2033'%3E%3Ctext%20x='0'%20y='26'%20font-family='Arial%20Black,%20Arial,%20sans-serif'%20font-size='29'%20font-weight='900'%20fill='%2300c78a'%3EVROONG%3C/text%3E%3C/svg%3E";
+
+    function text(value) {
+      return String(value || "").trim()
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function buildSignatureHtml() {
+      const nameKo = text(fields.nameKo.value);
+      const nameEn = text(fields.nameEn.value);
+      const team = text(fields.team.value);
+      const teamName = text(fields.teamName.value);
+      const tel = text(fields.tel.value);
+      const fax = text(fields.fax.value);
+      const mobile = text(fields.mobile.value);
+      const email = text(fields.email.value);
+      const mailHref = encodeURIComponent(fields.email.value.trim());
+
+      const teamLine = teamName
+        ? `㈜부릉&nbsp;&nbsp;|&nbsp;&nbsp;${team}&nbsp;&nbsp;|&nbsp;&nbsp;${teamName}`
+        : `㈜부릉&nbsp;&nbsp;|&nbsp;&nbsp;${team}`;
+
+      const telLine = tel
+        ? `<div style="font-size:12px; line-height:1.6; font-weight:400; color:#575757; margin:0;">
+        <span style="font-weight:700; color:#575757;">Tel</span>&nbsp;&nbsp;${tel}
+      </div>`
+        : "";
+
+      const faxLine = fax
+        ? `<div style="font-size:12px; line-height:1.6; font-weight:400; color:#575757; margin:0;">
+        <span style="font-weight:700; color:#575757;">Fax</span>&nbsp;&nbsp;${fax}
+      </div>`
+        : "";
+
+      const mobileLine = mobile
+        ? `<div style="font-size:12px; line-height:1.6; font-weight:400; color:#575757; margin:0;">
+        <span style="font-weight:700; color:#575757;">Mobile</span>&nbsp;&nbsp;${mobile}
+      </div>`
+        : "";
+
+      return `
+<table cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse; font-family:Arial,'Apple SD Gothic Neo','Malgun Gothic',sans-serif; color:#9b9b9b; font-weight:400;">
+  <tr>
+    <td style="padding:0; font-weight:400;">
+      <div style="margin:0 0 12px 0;">
+        <img src="${logoSvg}" width="150" height="33" alt="VROONG" style="display:block; border:0; outline:none; text-decoration:none;">
+      </div>
+      <div style="font-size:12px; line-height:1.5; font-weight:700; color:#05CD82; margin:0 0 6px 0;">
+        "따뜻한 연결로 고객의 일상을 바꿉니다"
+      </div>
+      <div style="font-size:14px; line-height:1.5; font-weight:700; color:#111111; margin:0 0 8px 0;">
+        ${nameKo} ${nameEn}
+      </div>
+      <div style="font-size:12px; line-height:1.6; font-weight:700; color:#575757; margin:0 0 4px 0;">
+        ${teamLine}
+      </div>
+      <div style="font-size:12px; line-height:1.6; font-weight:400; color:#575757; margin:0 0 4px 0;">
+        서울시 서초구 강남대로577 hy빌딩 4층 (3~5층) (우)06530
+      </div>
+      ${telLine}
+      ${faxLine}
+      ${mobileLine}
+      <div style="font-size:12px; line-height:1.6; font-weight:400; color:#575757; margin:0;">
+        <span style="font-weight:700; color:#575757;">Email</span>&nbsp;&nbsp;
+        <a href="mailto:${mailHref}" style="font-weight:400; color:#0066cc; text-decoration:underline;">${email}</a>
+      </div>
+      <div style="font-size:12px; line-height:1.6; font-weight:400; color:#575757; margin:0;">
+        <span style="font-weight:700; color:#575757;">Website</span>&nbsp;&nbsp;
+        <a href="https://www.vroongcorp.com/kr/index.html" style="font-weight:400; color:#0066cc; text-decoration:underline;">회사홈페이지</a>
+        &nbsp;&nbsp;
+        <a href="https://vroong.com/" style="font-weight:400; color:#0066cc; text-decoration:underline;">서비스홈페이지</a>
+        &nbsp;&nbsp;
+        <a href="https://vroongcareer.ninehire.site/" style="font-weight:400; color:#0066cc; text-decoration:underline;">채용홈페이지</a>
+      </div>
+    </td>
+  </tr>
+</table>`.trim();
+    }
+
+    function render() {
+      preview.innerHTML = buildSignatureHtml();
+      status.textContent = "";
+    }
+
+    async function copySignature() {
+      const html = buildSignatureHtml();
+      const plain = `${fields.nameKo.value.trim()} ${fields.nameEn.value.trim()}
+㈜부릉 | ${fields.team.value.trim()} | ${fields.teamName.value.trim()}
+서울시 서초구 강남대로577 hy빌딩 4층 (3~5층) (우)06530
+Mobile  ${fields.mobile.value.trim()}
+Email  ${fields.email.value.trim()}
+Website  회사홈페이지  서비스홈페이지  채용홈페이지`;
+
+      try {
+        if (navigator.clipboard && window.ClipboardItem) {
+          await navigator.clipboard.write([
+            new ClipboardItem({
+              "text/html": new Blob([html], { type: "text/html" }),
+              "text/plain": new Blob([plain], { type: "text/plain" })
+            })
+          ]);
+        } else {
+          const range = document.createRange();
+          range.selectNodeContents(preview);
+          const selection = window.getSelection();
+          selection.removeAllRanges();
+          selection.addRange(range);
+          document.execCommand("copy");
+          selection.removeAllRanges();
+        }
+        status.textContent = "복사되었습니다.";
+      } catch (error) {
+        const range = document.createRange();
+        range.selectNodeContents(preview);
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+        status.textContent = "선택된 미리보기를 복사하세요.";
+      }
+    }
+
+    Object.values(fields).forEach((field) => {
+      field.addEventListener("input", render);
+    });
+
+    document.getElementById("copyButton").addEventListener("click", copySignature);
+    document.getElementById("resetButton").addEventListener("click", () => {
+      Object.entries(defaults).forEach(([key, value]) => {
+        fields[key].value = value;
+      });
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>
